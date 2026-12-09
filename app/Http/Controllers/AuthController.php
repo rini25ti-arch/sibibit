@@ -12,6 +12,7 @@ class AuthController extends Controller
     {
         return view('auth.login');
     }
+
     public function loginPembeli(Request $request)
     {
         $request->validate([
@@ -20,14 +21,21 @@ class AuthController extends Controller
             'email' => 'required|email',
         ]);
 
-        $user = User::updateOrCreate(
-            ['email' => $request->email],
-            [
-                'name'  => $request->name,
-                'no_hp' => $request->no_hp,
-                'role'  => 'pembeli',
-            ]
-        );
+        $user = User::where('email', $request->email)->first();
+
+        if ($user) {
+            if ($user->role === 'admin') {
+                return back()->with('error', 'Email ini terdaftar sebagai Admin. Silakan gunakan tab Login Admin.');
+            }
+        } else {
+            $user = User::create([
+                'name'     => $request->name,
+                'no_hp'    => $request->no_hp,
+                'email'    => $request->email,
+                'password' => bcrypt('pembeli123'),
+                'role'     => 'pembeli',
+            ]);
+        }
 
         Auth::login($user);
         return redirect()->route('pembeli.dashboard');
